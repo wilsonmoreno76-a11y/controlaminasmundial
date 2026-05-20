@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Álbum Mundial 2026 ⚽</title>
+    <!-- Vinculación del Manifiesto para que sea PWA Descargable -->
+    <link rel="manifest" href="manifest.json">
+    <!-- Tailwind CSS v4 -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        /* Optimización táctil para dispositivos móviles */
+        .no-select { 
+            -webkit-tap-highlight-color: transparent; 
+            user-select: none; 
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen font-sans antialiased pb-28">
+
+    <!-- Header Fijo con Barra de Progreso y Estadísticas -->
+    <header class="sticky top-0 bg-gray-900/95 backdrop-blur-md border-b border-gray-800 z-40 px-4 py-3 shadow-lg">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                    <span>🏆</span> Tracker Mundial 2026
+                </h1>
+                <p class="text-xs text-gray-400">Colección con mi Hijo • 100% Privado</p>
+            </div>
+            
+            <!-- Indicadores de Progreso -->
+            <div class="w-full sm:w-64">
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                    <span id="progress-text">0 / 992 (0%)</span>
+                    <span class="text-emerald-400" id="duplicates-text">0 Repetidas</span>
+                </div>
+                <div class="w-full bg-gray-800 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-gradient-to-r from-amber-500 to-yellow-400 h-2.5 transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtros de Navegación -->
+        <div class="max-w-4xl mx-auto flex gap-2 mt-3 overflow-x-auto no-select py-1">
+            <button onclick="setFilter('all')" id="btn-all" class="px-3 py-1 text-xs rounded-full bg-amber-500 text-gray-950 font-bold shadow shrink-0">Todas</button>
+            <button onclick="setFilter('missing')" id="btn-missing" class="px-3 py-1 text-xs rounded-full bg-gray-800 text-gray-300 hover:bg-gray-750 font-medium shrink-0">Faltan</button>
+            <button onclick="setFilter('owned')" id="btn-owned" class="px-3 py-1 text-xs rounded-full bg-gray-800 text-gray-300 hover:bg-gray-750 font-medium shrink-0">Tengo</button>
+            <button onclick="setFilter('rep')" id="btn-rep" class="px-3 py-1 text-xs rounded-full bg-gray-800 text-gray-300 hover:bg-gray-750 font-medium shrink-0">Repetidas</button>
+        </div>
+    </header>
+
+    <!-- Contenedor Dinámico del Álbum -->
+    <main class="max-w-4xl mx-auto p-4" id="album-container">
+        <!-- Generado por JavaScript -->
+    </main>
+
+    <!-- Botón Flotante: Compartir Lista por WhatsApp / Menú Nativo -->
+    <div class="fixed bottom-6 right-6 z-50">
+        <button onclick="shareMissingStickers()" class="bg-gradient-to-r from-amber-500 to-yellow-500 text-gray-950 font-black p-4 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2 border border-yellow-400/20 group">
+            <span class="text-xl">📲</span>
+            <span class="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 ease-out whitespace-nowrap text-xs uppercase tracking-wider">Compartir Faltantes</span>
+        </button>
+    </div>
+
+    <!-- Lógica y Base de Datos del Proyecto -->
+    <script>
+        // Estructura oficial del Álbum Expandido Mundial 2026 (48 selecciones + Especiales)
+        const teams = [
+            { code: 'FWC', name: 'Especiales e Introducción', count: 20 },
+            // AFC (Asia)
+            { code: 'AUS', name: 'Australia', count: 20 },
+            { code: 'IRN', name: 'Irán', count: 20 },
+            { code: 'IRQ', name: 'Irak', count: 20 },
+            { code: 'JPN', name: 'Japón', count: 20 },
+            { code: 'KOR', name: 'Corea del Sur', count: 20 },
+            { code: 'KSA', name: 'Arabia Saudita', count: 20 },
+            { code: 'UZB', name: 'Uzbekistán', count: 20 },
+            { code: 'JOR', name: 'Jordania', count: 20 },
+            // CAF (África)
+            { code: 'cmr', name: 'Camerún', count: 20 },
+            { code: 'EGY', name: 'Egipto', count: 20 },
+            { code: 'MAR', name: 'Marruecos', count: 20 },
+            { code: 'NGA', name: 'Nigeria', count: 20 },
+            { code: 'SEN', name: 'Senegal', count: 20 },
+            { code: 'RSA', name: 'Sudáfrica', count: 20 },
+            // CONCACAF (Norte, Centroamérica y Caribe)
+            { code: 'USA', name: 'Estados Unidos', count: 20 },
+            { code: 'MEX', name: 'México', count: 20 },
+            { code: 'CAN', name: 'Canadá', count: 20 },
+            { code: 'CRC', name: 'Costa Rica', count: 20 },
+            { code: 'PAN', name: 'Panamá', count: 20 },
+            { code: 'JAM', name: 'Jamaica', count: 20 },
+            // CONMEBOL (Sudamérica)
+            { code: 'ARG', name: 'Argentina', count: 20 },
+            { code: 'BRA', name: 'Brasil', count: 20 },
+            { code: 'COL', name: 'Colombia', count: 20 },
+            { code: 'ECU', name: 'Ecuador', count: 20 },
+            { code: 'URU', name: 'Uruguay', count: 20 },
+            { code: 'VEN', name: 'Venezuela', count: 20 },
+            { code: 'PAR', name: 'Paraguay', count: 20 },
+            { code: 'CHI', name: 'Chile', count: 20 },
+            // OFC (Oceanía)
+            { code: 'NZL', name: 'Nueva Zelanda', count: 20 },
+            // UEFA (Europa)
+            { code: 'AUT', name: 'Austria', count: 20 },
+            { code: 'BEL', name: 'Bélgica', count: 20 },
+            { code: 'CRO', name: 'Croacia', count: 20 },
+            { code: 'DEN', name: 'Dinamarca', count: 20 },
+            { code: 'ENG', name: 'Inglaterra', count: 20 },
+            { code: 'ESP', name: 'España', count: 20 },
+            { code: 'FRA', name: 'Francia', count: 20 },
+            { code: 'GER', name: 'Alemania', count: 20 },
+            { code: 'ITA', name: 'Italia', count: 20 },
+            { code: 'NED', name: 'Países Bajos', count: 20 },
+            { code: 'POR', name: 'Portugal', count: 20 },
+            { code: 'SUI', name: 'Suiza', count: 20 },
+            { code: 'UKR', name: 'Ucrania', count: 20 },
+            { code: 'TUR', name: 'Turquía', count: 20 },
+            { code: 'SWE', name: 'Suecia', count: 20 },
+            { code: 'HUN', name: 'Hungría', count: 20 },
+            { code: 'POL', name: 'Polonia', count: 20 },
+            { code: 'CZE', name: 'República Checa', count: 20 },
+            // Sección Especial Final
+            { code: 'COCA', name: 'Coca-Cola Update', count: 12 }
+        ];
+
+        // Cálculo dinámico del total de láminas según la configuración del arreglo
+        const TOTAL_STICKERS = teams.reduce((acc, t) => acc + t.count, 0); 
+        let albumData = JSON.parse(localStorage.getItem('wc2026_album')) || {};
+        let currentFilter = 'all';
+
+        // Inicializar la estructura del almacenamiento local si no tiene registros previos
+        teams.forEach(t => {
+            if (!albumData[t.code]) {
+                albumData[t.code] = Array(t.count).fill(0); // 0 = Falta, 1 = Conseguida, >=2 = Repetidas
+            }
+        });
+
+        function save() {
+            localStorage.setItem('wc2026_album', JSON.stringify(albumData));
+            updateStats();
+        }
+
+        function updateStats() {
+            let totalOwned = 0;
+            let totalDuplicates = 0;
+
+            teams.forEach(t => {
+                albumData[t.code].forEach(val => {
+                    if (val > 0) totalOwned++;
+                    if (val > 1) totalDuplicates += (val - 1);
+                });
+            });
+
+            const percent = ((totalOwned / TOTAL_STICKERS) * 100).toFixed(1);
+            document.getElementById('progress-text').innerText = `${totalOwned} / ${TOTAL_STICKERS} (${percent}%)`;
+            document.getElementById('duplicates-text').innerText = `${totalDuplicates} Repetidas`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+        }
+
+        function changeStickerCount(teamCode, index, delta) {
+            let current = albumData[teamCode][index];
+            let newVal = current + delta;
+            if (newVal < 0) newVal = 0;
+            
+            albumData[teamCode][index] = newVal;
+            
+            const el = document.getElementById(`st-${teamCode}-${index}`);
+            const countBadge = document.getElementById(`badge-${teamCode}-${index}`);
+            
+            el.className = "relative p-3 rounded-lg border text-center transition-all no-select cursor-pointer " + getStickerClass(newVal);
+            
+            if (newVal > 1) {
+                countBadge.innerText = `+${newVal - 1}`;
+                countBadge.classList.remove('hidden');
+            } else {
+                countBadge.classList.add('hidden');
+            }
+
+            save();
+            if (currentFilter !== 'all') renderAlbum(); 
+        }
+
+        function getStickerClass(count) {
+            if (count === 0) return "bg-gray-900 border-gray-800 text-gray-500 hover:border-gray-700";
+            if (count === 1) return "bg-amber-500/10 border-amber-500 text-amber-400 font-bold shadow-md shadow-amber-500/5";
+            return "bg-emerald-500/10 border-emerald-500 text-emerald-400 font-bold shadow-md shadow-emerald-500/5";
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            ['all', 'missing', 'owned', 'rep'].forEach(f => {
+                const btn = document.getElementById(`btn-${f}`);
+                if (f === filter) {
+                    btn.className = "px-3 py-1 text-xs rounded-full bg-amber-500 text-gray-950 font-bold shadow shrink-0";
+                } else {
+                    btn.className = "px-3 py-1 text-xs rounded-full bg-gray-800 text-gray-300 hover:bg-gray-750 font-medium shrink-0";
+                }
+            });
+            renderAlbum();
+        }
+
+        function renderAlbum() {
+            const container = document.getElementById('album-container');
+            container.innerHTML = '';
+
+            teams.forEach(t => {
+                let cardsHTML = '';
+                let visibleCount = 0;
+
+                albumData[t.code].forEach((count, i) => {
+                    if (currentFilter === 'missing' && count > 0) return;
+                    if (currentFilter === 'owned' && count === 0) return;
+                    if (currentFilter === 'rep' && count <= 1) return;
+
+                    visibleCount++;
+                    const badgeClass = count > 1 ? '' : 'hidden';
+                    const displayNum = i + 1;
+
+                    cardsHTML += `
+                        <div id="st-${t.code}-${i}" 
+                             onclick="changeStickerCount('${t.code}', ${i}, 1)"
+                             oncontextmenu="event.preventDefault(); changeStickerCount('${t.code}', ${i}, -1)"
+                             class="relative p-3 rounded-lg border text-center transition-all no-select cursor-pointer ${getStickerClass(count)}">
+                            <span class="text-[10px] block font-mono tracking-wider opacity-60">${t.code}</span>
+                            <span class="text-base font-black block">${displayNum}</span>
+                            <span id="badge-${t.code}-${i}" class="${badgeClass} absolute -top-1 -right-1 bg-emerald-400 text-gray-950 text-[10px] px-1.5 font-black rounded-full shadow border border-gray-950">${count - 1}</span>
+                        </div>
+                    `;
+                });
+
+                if (visibleCount > 0) {
+                    const section = document.createElement('section');
+                    section.className = "mb-6 bg-gray-900/40 p-4 rounded-xl border border-gray-900";
+                    section.innerHTML = `
+                        <h2 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3 flex justify-between items-center">
+                            <span>⚽ ${t.name}</span>
+                            <span class="text-xs font-mono font-normal opacity-50">${t.code}</span>
+                        </h2>
+                        <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
+                            ${cardsHTML}
+                        </div>
+                    `;
+                    container.appendChild(section);
+                }
+            });
+        }
+
+        function shareMissingStickers() {
+            let textOutput = "🏆 *MIS FALTANTES - MUNDIAL 2026* ⚽\n";
+            textOutput += "¡Ayúdame a cambiar láminas! Nos faltan:\n\n";
+            
+            let totalMissingCount = 0;
+
+            teams.forEach(t => {
+                let missingInTeam = [];
+                
+                albumData[t.code].forEach((count, i) => {
+                    if (count === 0) {
+                        missingInTeam.push(i + 1);
+                        totalMissingCount++;
+                    }
+                });
+
+                if (missingInTeam.length > 0) {
+                    textOutput += `*${t.code}* (${t.name}):\n`;
+                    textOutput += `👉 ${missingInTeam.join(', ')}\n\n`;
+                }
+            });
+
+            if (totalMissingCount === 0) {
+                textOutput = "🎉 ¡Álbum completado con mi hijo! ¡Excelente campaña! 🥳";
+            } else {
+                textOutput += `📊 *Faltan:* ${totalMissingCount} de ${TOTAL_STICKERS} láminas.`;
+            }
+
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Mis Faltantes Mundial 2026',
+                    text: textOutput
+                }).catch(err => console.log('Error al compartir:', err));
+            } else {
+                navigator.clipboard.writeText(textOutput).then(() => {
+                    alert("📋 ¡Lista de faltantes copiada al portapapeles! Ya puedes ir a WhatsApp y pegarla.");
+                }).catch(err => {
+                    alert("No se pudo copiar de forma automática.");
+                });
+            }
+        }
+
+        // Ejecución de carga de la interfaz
+        renderAlbum();
+        updateStats();
+    </script>
+</body>
+</html>
